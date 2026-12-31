@@ -81,11 +81,17 @@
         .eq("id", data.user.id)
         .single();
 
-      if (profileError || profile.role !== "owner") {
-        await db.auth.signOut();
-        message.textContent = "Owner access only.";
-        return;
-      }
+     if (profileError) {
+  message.textContent = "Profile error: " + profileError.message;
+  await db.auth.signOut();
+  return;
+}
+
+if (!profile || profile.role !== "owner") {
+  await db.auth.signOut();
+  message.textContent = "Owner profile not found.";
+  return;
+}
 
       message.textContent = "Welcome, " + profile.username + "!";
     }
