@@ -257,6 +257,7 @@ async function saveMovement(){
  }
 
 const p=products.find(x=>String(x.id)===String(productId));
+ console.log("Selected ID:", productId, "Products:", products.map(x=>({id:x.id,name:x.product_name})));
  if(!p){alert("Product not found");return;}
 
  if(type==="out" && qty>Number(p.current_stock||0)){
