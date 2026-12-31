@@ -206,7 +206,7 @@ function clearForm(){
 }
 
 function editProduct(id){
- const p=products.find(x=>x.id===id);
+const p=products.find(x=>String(x.id)===String(productId));
  if(!p)return;
  $("editId").value=p.id;
  $("productName").value=p.product_name||"";
