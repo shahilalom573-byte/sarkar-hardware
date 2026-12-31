@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SARKAR HARDWARE</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #101827;
+      color: white;
+      padding: 25px;
+      text-align: center;
+    }
+    .box {
+      max-width: 380px;
+      margin: 60px auto;
+      padding: 25px;
+      background: #1e293b;
+      border-radius: 15px;
+    }
+    input, button {
+      width: 100%;
+      padding: 13px;
+      margin: 9px 0;
+      box-sizing: border-box;
+      border-radius: 7px;
+      border: 0;
+    }
+    button {
+      background: #16a34a;
+      color: white;
+      font-weight: bold;
+    }
+    #message { color: #fbbf24; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>SARKAR HARDWARE</h2>
+    <p>Paint Stock Management</p>
+    <h3>Owner Login</h3>
+
+    <input id="email" type="email" placeholder="Owner Email">
+    <input id="password" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+
+    <p id="message"></p>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "YOUR_PROJECT_URL";
+    const SUPABASE_KEY = "YOUR_PUBLISHABLE_KEY";
+
+    const db = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    async function login() {
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      const message = document.getElementById("message");
+
+      message.textContent = "Checking login...";
+
+      const { data, error } = await db.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) {
+        message.textContent = error.message;
+        return;
+      }
+
+      const { data: profile, error: profileError } = await db
+        .from("profiles")
+        .select("username, role")
+        .eq("id", data.user.id)
+        .single();
+
+      if (profileError || profile.role !== "owner") {
+        await db.auth.signOut();
+        message.textContent = "Owner access only.";
+        return;
+      }
+
+      message.textContent = "Welcome, " + profile.username + "!";
+    }
+  </script>
+</body>
+</html>
