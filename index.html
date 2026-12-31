@@ -1,99 +1,324 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SARKAR HARDWARE</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #101827;
-      color: white;
-      padding: 25px;
-      text-align: center;
-    }
-    .box {
-      max-width: 380px;
-      margin: 60px auto;
-      padding: 25px;
-      background: #1e293b;
-      border-radius: 15px;
-    }
-    input, button {
-      width: 100%;
-      padding: 13px;
-      margin: 9px 0;
-      box-sizing: border-box;
-      border-radius: 7px;
-      border: 0;
-    }
-    button {
-      background: #16a34a;
-      color: white;
-      font-weight: bold;
-    }
-    #message { color: #fbbf24; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SARKAR HARDWARE - Paint Stock</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#172033;font-family:Arial,sans-serif}
+header{background:#14213d;color:white;padding:18px;display:flex;justify-content:space-between;align-items:center}
+main{max-width:1100px;margin:auto;padding:16px}
+.card{background:white;padding:16px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #0001}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:#e0f2fe;padding:16px;border-radius:10px}
+.stat b{font-size:25px;display:block;margin-top:8px}
+input,select,button{width:100%;padding:12px;margin:6px 0;border:1px solid #cbd5e1;border-radius:7px;font-size:15px}
+button{background:#166534;color:white;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#334155}
+button.danger{background:#b91c1c}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:10px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+.tablewrap{overflow-x:auto}
+.hidden{display:none}
+.small{font-size:12px;color:#64748b}
+h2{margin-top:0}
+#message{color:#b45309}
+@media(min-width:650px){.stats{grid-template-columns:repeat(4,1fr)}}
+</style>
 </head>
 <body>
-  <div class="box">
-    <h2>SARKAR HARDWARE</h2>
-    <p>Paint Stock Management</p>
-    <h3>Owner Login</h3>
 
-    <input id="email" type="email" placeholder="Owner Email">
-    <input id="password" type="password" placeholder="Password">
-    <button onclick="login()">Login</button>
+<header>
+ <div><b>SARKAR HARDWARE</b><br><small>Paint Stock Management</small></div>
+ <button id="logoutBtn" class="secondary hidden" style="width:auto">Logout</button>
+</header>
 
-    <p id="message"></p>
+<main>
+<section id="loginSection" class="card">
+ <h2>Owner Login</h2>
+ <input id="email" type="email" placeholder="Owner Email">
+ <input id="password" type="password" placeholder="Password">
+ <button id="loginBtn">Login</button>
+ <p id="message"></p>
+</section>
+
+<section id="dashboard" class="hidden">
+ <h2>Paint Dashboard</h2>
+ <div class="stats">
+  <div class="stat">Total Products<b id="totalProducts">0</b></div>
+  <div class="stat">Total Stock<b id="totalStock">0</b></div>
+  <div class="stat">Low Stock Items<b id="lowStock">0</b></div>
+  <div class="stat">Owner<b style="font-size:17px">Sohel04</b></div>
+ </div>
+
+ <div class="card">
+  <h2>Add / Edit Paint</h2>
+  <input id="editId" type="hidden">
+  <input id="productName" placeholder="Product Name" required>
+  <input id="brand" placeholder="Brand">
+  <input id="shade" placeholder="Shade">
+  <input id="size" placeholder="Size (1L, 4L, 10L etc.)">
+  <input id="unit" placeholder="Unit (Litre, pcs, pack etc.)">
+  <input id="purchasePrice" type="number" min="0" step="0.01" placeholder="Purchase Price">
+  <input id="sellingPrice" type="number" min="0" step="0.01" placeholder="Selling Price">
+  <button id="saveProduct">Save Product</button>
+  <button id="clearForm" class="secondary">Clear Form</button>
+ </div>
+
+ <div class="card">
+  <h2>Stock In / Stock Out</h2>
+  <select id="movementProduct"></select>
+  <select id="movementType">
+   <option value="in">Stock In</option>
+   <option value="out">Stock Out</option>
+  </select>
+  <input id="movementQty" type="number" min="0.01" step="0.01" placeholder="Quantity">
+  <button id="saveMovement">Save Stock Movement</button>
+  <p class="small">Stock quantity will update through the database trigger.</p>
+ </div>
+
+ <div class="card">
+  <h2>Paint Products</h2>
+  <input id="search" placeholder="Search product, brand or shade...">
+  <div class="tablewrap">
+   <table>
+    <thead><tr>
+     <th>Product</th><th>Brand</th><th>Shade</th>
+     <th>Size</th><th>Purchase</th><th>Selling</th>
+     <th>Stock</th><th>Action</th>
+    </tr></thead>
+    <tbody id="productRows"></tbody>
+   </table>
   </div>
+ </div>
 
-  <script>
-    const SUPABASE_URL = "https://mchfpiutvssfykeeoank.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_D8pf00xCaTQsYwqVciBZtA_It3G6YRH";
+ <div class="card">
+  <h2>Stock History</h2>
+  <div class="tablewrap">
+   <table>
+    <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Quantity</th></tr></thead>
+    <tbody id="historyRows"></tbody>
+   </table>
+  </div>
+ </div>
+</section>
+</main>
 
-    const db = window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY
-    );
+<script>
+const SUPABASE_URL = "https://mchfpiutvssfykeeoank.supabase.co";
+const SUPABASE_KEY = "sb_publishable_D8pf00xCaTQsYwqVciBZtA_It3G6YRH";
 
-    async function login() {
-      const email = document.getElementById("email").value;
-      const password = document.getElementById("password").value;
-      const message = document.getElementById("message");
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-      message.textContent = "Checking login...";
+let currentUser = null;
+let products = [];
 
-      const { data, error } = await db.auth.signInWithPassword({
-        email,
-        password
-      });
+const $ = id => document.getElementById(id);
+const msg = text => $("message").textContent = text;
 
-      if (error) {
-        message.textContent = error.message;
-        return;
-      }
+async function login(){
+ msg("Checking login...");
+ const email=$("email").value.trim();
+ const password=$("password").value;
 
-      const { data: profile, error: profileError } = await db
-        .from("profiles")
-        .select("username, role")
-        .eq("id", data.user.id)
-        .single();
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){msg(error.message);return;}
 
-     if (profileError) {
-  message.textContent = "Profile error: " + profileError.message;
+ const {data:profile,error:profileError}=await db
+ .from("profiles").select("username,role")
+ .eq("id",data.user.id).single();
+
+ if(profileError || !profile || profile.role!=="owner"){
+  msg("Owner profile error: "+(profileError?.message || "Access denied"));
   await db.auth.signOut();
   return;
+ }
+
+ currentUser=data.user;
+ $("loginSection").classList.add("hidden");
+ $("dashboard").classList.remove("hidden");
+ $("logoutBtn").classList.remove("hidden");
+ await loadDashboard();
 }
 
-if (!profile || profile.role !== "owner") {
-  await db.auth.signOut();
-  message.textContent = "Owner profile not found.";
-  return;
+async function logout(){
+ await db.auth.signOut();
+ currentUser=null;
+ $("dashboard").classList.add("hidden");
+ $("logoutBtn").classList.add("hidden");
+ $("loginSection").classList.remove("hidden");
 }
 
-      message.textContent = "Welcome, " + profile.username + "!";
+async function loadDashboard(){
+ const {data,error}=await db.from("paint_products")
+  .select("*").order("product_name");
+
+ if(error){alert("Products error: "+error.message);return;}
+ products=data || [];
+ renderProducts();
+ updateStats();
+ fillMovementSelect();
+ await loadHistory();
+}
+
+function updateStats(){
+ $("totalProducts").textContent=products.length;
+ $("totalStock").textContent=products.reduce((s,p)=>s+Number(p.current_stock||0),0);
+ $("lowStock").textContent=products.filter(p=>Number(p.current_stock||0)<=5).length;
+}
+
+function renderProducts(){
+ const q=$("search").value.toLowerCase();
+ const rows=products.filter(p=>
+  [p.product_name,p.brand,p.shade,p.size].some(v=>(v||"").toLowerCase().includes(q))
+ );
+ $("productRows").innerHTML=rows.map(p=>`
+ <tr>
+ <td>${esc(p.product_name)}</td>
+ <td>${esc(p.brand||"-")}</td>
+ <td>${esc(p.shade||"-")}</td>
+ <td>${esc(p.size||"-")}</td>
+ <td>${Number(p.purchase_price||0)}</td>
+ <td>${Number(p.selling_price||0)}</td>
+ <td>${Number(p.current_stock||0)}</td>
+ <td><button onclick="editProduct('${p.id}')">Edit</button></td>
+ </tr>`).join("");
+}
+
+function esc(v){
+ return String(v??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+function fillMovementSelect(){
+ $("movementProduct").innerHTML=products.map(p=>
+ `<option value="${p.id}">${esc(p.product_name)} (Stock: ${Number(p.current_stock||0)})</option>`
+ ).join("");
+}
+
+function clearForm(){
+ ["editId","productName","brand","shade","size","unit","purchasePrice","sellingPrice"]
+ .forEach(id=>$(id).value="");
+}
+
+function editProduct(id){
+ const p=products.find(x=>x.id===id);
+ if(!p)return;
+ $("editId").value=p.id;
+ $("productName").value=p.product_name||"";
+ $("brand").value=p.brand||"";
+ $("shade").value=p.shade||"";
+ $("size").value=p.size||"";
+ $("unit").value=p.unit||"";
+ $("purchasePrice").value=p.purchase_price??0;
+ $("sellingPrice").value=p.selling_price??0;
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function saveProduct(){
+ const name=$("productName").value.trim();
+ if(!name){alert("Product name required");return;}
+
+ const record={
+  product_name:name,
+  brand:$("brand").value.trim()||null,
+  shade:$("shade").value.trim()||null,
+  size:$("size").value.trim()||null,
+  unit:$("unit").value.trim()||null,
+  purchase_price:Number($("purchasePrice").value||0),
+  selling_price:Number($("sellingPrice").value||0)
+ };
+
+ let result;
+ if($("editId").value){
+  result=await db.from("paint_products").update(record).eq("id",$("editId").value);
+ }else{
+  record.current_stock=0;
+  result=await db.from("paint_products").insert(record);
+ }
+
+ if(result.error){alert("Save error: "+result.error.message);return;}
+ alert("Product saved successfully");
+ clearForm();
+ await loadDashboard();
+}
+
+async function saveMovement(){
+ const productId=$("movementProduct").value;
+ const type=$("movementType").value;
+ const qty=Number($("movementQty").value);
+
+ if(!productId || !Number.isFinite(qty) || qty<=0){
+  alert("Select a product and enter a valid quantity");return;
+ }
+
+ const p=products.find(x=>x.id===productId);
+ if(!p){alert("Product not found");return;}
+
+ if(type==="out" && qty>Number(p.current_stock||0)){
+  alert("Not enough stock available");return;
+ }
+
+ const {error}=await db.from("stock_movements").insert({
+  product_id:productId,
+  movement_type:type,
+  quantity:qty,
+  created_by:currentUser.id
+ });
+
+ if(error){alert("Stock error: "+error.message);return;}
+
+ $("movementQty").value="";
+ alert("Stock movement saved");
+ await loadDashboard();
+}
+
+async function loadHistory(){
+ const {data,error}=await db.from("stock_movements")
+  .select("*").order("created_at",{ascending:false}).limit(100);
+
+ if(error){$("historyRows").innerHTML="<tr><td colspan='4'>History error: "+esc(error.message)+"</td></tr>";return;}
+
+ $("historyRows").innerHTML=(data||[]).map(m=>{
+  const p=products.find(x=>x.id===m.product_id);
+  return `<tr>
+   <td>${m.created_at?new Date(m.created_at).toLocaleString():"-"}</td>
+   <td>${esc(p?.product_name||"Unknown product")}</td>
+   <td>${esc(m.movement_type)}</td>
+   <td>${Number(m.quantity)}</td>
+  </tr>`;
+ }).join("");
+}
+
+$("loginBtn").addEventListener("click",login);
+$("logoutBtn").addEventListener("click",logout);
+$("saveProduct").addEventListener("click",saveProduct);
+$("clearForm").addEventListener("click",clearForm);
+$("saveMovement").addEventListener("click",saveMovement);
+$("search").addEventListener("input",renderProducts);
+
+db.auth.getSession().then(async({data})=>{
+ if(data.session){
+  currentUser=data.session.user;
+  const {data:profile,error}=await db.from("profiles")
+   .select("role").eq("id",currentUser.id).single();
+  if(!error && profile?.role==="owner"){
+   $("loginSection").classList.add("hidden");
+   $("dashboard").classList.remove("hidden");
+   $("logoutBtn").classList.remove("hidden");
+   await loadDashboard();
+  }else{
+   await db.auth.signOut();
+  }
+ }
+});
+</script>
+</body>
+</html>
     }
   </script>
 </body>
