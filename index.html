@@ -256,7 +256,7 @@ async function saveMovement(){
   alert("Select a product and enter a valid quantity");return;
  }
 
- const p=products.find(x=>x.id===productId);
+const p=products.find(x=>String(x.id)===String(productId));
  if(!p){alert("Product not found");return;}
 
  if(type==="out" && qty>Number(p.current_stock||0)){
