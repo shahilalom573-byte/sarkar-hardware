@@ -249,7 +249,7 @@ async function saveProduct(){
 
 async function saveMovement(){
  const productId=$("movementProduct").value;
- const type=$("movementType").value;
+const type=$("movementType").value.toUpperCase();
  const qty=Number($("movementQty").value);
 
  if(!productId || !Number.isFinite(qty) || qty<=0){
